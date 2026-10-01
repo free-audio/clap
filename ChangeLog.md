@@ -1,3 +1,9 @@
+# Changes in 1.2.12
+
+## Draft extensions
+
+* [meters.h](include/clap/ext/draft/meters.h): new extension to let the plugin expose its meters (gain reduction, levels, ...) to the host, readable from any thread.
+
 # Changes in 1.2.11
 
 * [plugin.h](include/clap/plugin.h): clarify activate/deactivate and start/stop processing
