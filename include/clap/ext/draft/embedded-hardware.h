@@ -10,7 +10,14 @@
 /*
   clap.embedded-hardware
 
-  Lets a plugin find out what hardware it has, where the physical controls are and
+  clap.embedded-hardware is a set of extensions for plugins running in form factors
+  such as game devices, pedals, mixers, and other generally low power alternate display
+  and control factor contexts. It also allows plugins running on more traditional devices
+  to interact with connected control and display devices. This extension provides both
+  host- and plugin- extensions allowing clap hosts to advertise and enable these form
+  factors for plugins easily.
+
+  It lets a plugin find out what hardware it has, where the physical controls are and
   what is printed on them, and talk to them: it receives buttons, knobs, encoders,
   faders, sticks, triggers, touch and motion, and drives LEDs, LED rings and strips,
   rumble motors and displays. The hardware may be what the plugin runs inside - a
@@ -18,7 +25,7 @@
   an insert, a handheld game device where the plugin is the whole app - or controllers
   plugged into the computer a host runs on, a Push, a Maschine, a gamepad. A null
   result from get_extension means there is no hardware: the plugin runs in an ordinary
-  host, and a plugin built for hardware must still work there as a plain CLAP.
+  host, allowing a plugin built to support both embedded and traditional CLAP deployments.
 
     auto *eh = (const clap_host_embedded_hardware_t *)host->get_extension(
         host, CLAP_EXT_EMBEDDED_HARDWARE);
@@ -26,13 +33,14 @@
         host, CLAP_EXT_EVENT_REGISTRY);
     uint16_t space;
     if (eh && reg && reg->query(host, CLAP_EXT_EMBEDDED_HARDWARE, &space))
-      ...  // Events with header.space_id == space are ours.
+      ...  // Events with header.space_id == space are embedded hardware events.
 
-  A host offering this extension must offer the event registry and answer the query.
-  The query is the plugin's opt-in: see -- Input --.
+  A host implementing this extension must offer the both the hardware and event registry
+  host extensions. A plugin querying the embedded hardware event space is the minimum
+  requirement for a plugin to opt-in to embedded events. See -- Input -- for more.
 
-  Devices: the pieces of hardware the host shows the plugin, zero or more, which can
-  come and go. A pedal or a handheld shows one, itself, with DEVICE_HOST; a host on a
+  Devices: the host shows the plugin zero or mode pieces of hardware which can
+  come and go. A host on pedal or a handheld shows one, itself, with DEVICE_HOST; a host on a
   computer may show several controllers, or none until one is plugged in. Which devices
   a plugin instance sees is the host's choice: a host may give a controller to the
   plugin on the selected track and move it to another instance later, and the first
@@ -41,7 +49,7 @@
 
   Panels: each device has zero or more panels - a main panel on the front, the
   shoulder buttons on the top edge, an expander which may come and go, a game
-  controller plugged into a handheld, the built-in controls of a handheld - and each
+  controller plugged into a host, the built-in controls of a handheld - and each
   panel carries elements: the physical things a user touches, looks at or feels. A
   device with no panels still describes itself.
 
@@ -75,12 +83,12 @@
   gets fresh ids on every attach, never reused while the host runs, so that no stale id
   ever addresses a different controller.
 
-  Roles: an element's id says which control it is on this device; its role, if it has
-  one, says what it is on any device - the south face button, the left stick, the
+  Roles: an element's id says which control it is on this device. Its role if it has
+  one, indicates what it is on any device - the south face button, the left stick, the
   status light - so a plugin can ask for "the d-pad" without knowing the device. Inputs
   take values from clap_embedded_hardware_input_role, below 1024, and outputs from
   clap_embedded_hardware_output_role, from 1024 up, so a role alone never names two
-  things. NO_ROLE is UINT32_MAX, never 0.
+  things. NO_ROLE is UINT32_MAX or 0.
 
   Composite parts: an encoder with a push switch and an LED ring around it is three
   elements, the encoder, a button and an LED ring, the latter two with parent_id set to
@@ -110,7 +118,7 @@
   element with the role POWER, VOLUME_UP or VOLUME_DOWN is always HOST_SHARED: the
   host lists it only so a plugin can draw it or react to it.
 
-  Properties: what the lists do not say, the host answers by key in get_property(),
+  Properties: what the lists do not model, the host provides by key in get_property(),
   e.g. the colour of the case, so a plugin can match its screen to it. Keys are lower
   case with underscores; the ones this header names are the
   CLAP_EMBEDDED_HARDWARE_PROPERTY_ defines, and a vendor's own keys start with
@@ -122,28 +130,24 @@
 
   Inputs arrive as events in the space the event registry returns for
   CLAP_EXT_EMBEDDED_HARDWARE: in process() like any other event, sample timed, or
-  on the main thread through the plugin's process_main_thread(), or both. The plugin
-  chooses per element and per event type in input_routing(), so a knob's VALUE can go
-  to process() while its TOUCH goes to the main thread, and a menu button can stay away
-  from the audio thread altogether. With both threads, each gets its own copy, with no
-  ordering between the two.
+  on the main thread through the plugin's extension method process_main_thread(), or both.
+  The plugin chooses per element and per event type in input_routing() how to deliver the
+  events, so a knob's VALUE can go to process() while its TOUCH goes to the main thread,
+  and a menu button can stay away from the audio thread altogether. With both threads,
+  each gets its own copy, with no ordering between the two.
 
-  A plugin opts in by asking the event registry for the space. Until a plugin instance
-  has asked, and its init() has returned, the host sends it no event in this space,
-  not even a RESET, and does not call its input_routing(): a plain CLAP may not check
-  header.space_id, and would take a button for a note. Once it has asked, a plugin
-  without the plugin side of this extension gets BUTTON, SWITCH, VALUE, DELTA and
-  TOUCH in process(), and the high-rate kinds (AXIS, MOTION, TOUCH_POINT) nowhere, so
-  it is not flooded on a handheld.
+  A plugin opts in to events by asking the host event registry extension for the event
+  space. Until a plugin instance has asked, and its init() has returned, the host sends
+  no event in this space, not even a RESET, and does not call its input_routing():
+  This explicit registry avoids the problem of a a plain CLAP which may not check header.space_id
+  mistaking a button for a note. Once it has asked for the space, a plugin which does not
+  implelement the plugin embedded extension gets BUTTON, SWITCH, VALUE, DELTA and TOUCH in process(),
+  and the high-rate kinds (AXIS, MOTION, TOUCH_POINT) are supressed.
 
-  Checking spaces: because hardware arrives as events, alongside notes and parameters,
-  it is critical that a plugin tests header.space_id and header.type carefully and
-  fully on every event, in process() and in process_main_thread(). The type numbers
-  of this space overlap the core ones: a plugin which reads header.type without first
-  checking header.space_id == CLAP_CORE_EVENT_SPACE_ID takes a BUTTON for a NOTE_ON, a
-  SWITCH for a NOTE_OFF and a stick's AXIS for a PARAM_VALUE. The opt-in protects a
-  plugin only until it asks for the space; from then on, every switch over
-  header.type sits inside a check of header.space_id.
+  Checking spaces: because hardware arrives as events once a plugin opts in,
+  it is critical that a plugin tests header.space_id and header.type per the clap spec.
+  A plugin which reads header.type without first checking
+  header.space_id == CLAP_CORE_EVENT_SPACE_ID takes a BUTTON for a NOTE_ON and so on.
 
   Every input event carries timestamp_ns, the time the hardware reported it on the
   clock get_time_ns() reads, the same for the copy on each thread. Live events - a
@@ -187,7 +191,7 @@
   The plugin drives outputs with events in the same space: PIXELS for LEDs, rings and
   strips, RUMBLE for motors and TEXT for displays. It pushes them into process()'s
   out_events or into process_main_thread()'s out queue, whichever thread it is on.
-  set_pixels() does what PIXELS does, straight from the main thread, without waiting
+  set_pixels() displays PIXELS contains, straight from the main thread, without waiting
   for a process_main_thread() call. Every way writes the same state, and the most
   recent write wins; lights can be slow, so a host may rate limit and show only the
   latest colour of each pixel. Outputs the host also drives (HOST_SHARED) may be
@@ -196,18 +200,19 @@
   last set. Rumble is never restored or replayed: it is an event in time, not a state,
   so a rumble cut short by suspend, focus loss or destroy stays stopped.
 
-  The plugin says which outputs it takes, and from which threads, in output_routing(),
+  The plugin says which outputs it populates, and from which threads, in output_routing(),
   as it says where inputs go in input_routing(): ROUTE_PROCESS for out_events,
-  ROUTE_MAIN_THREAD for process_main_thread()'s out queue and set_pixels(). An output
-  it takes is the plugin's from then: the host stops driving it, a status light or a
-  legend of its own, and shows what the plugin sends, dark or still until it does. An
-  output routed 0 stays the host's, which drives it as it would with no plugin. The
-  host ignores an output event from a thread the plugin did not route it to, and
-  set_pixels() returns false for it. An output routed away again goes back to the
-  host, as at destroy. Until the plugin has asked for the event space every output is
-  the host's; a plugin without the plugin side, which cannot be asked, takes every
-  output from both threads. The host asks output_routing() before delivery starts, and
-  ignores what the plugin sends before it has asked, which is often from inside init():
+  ROUTE_MAIN_THREAD for process_main_thread()'s out queue and set_pixels(). Registering an
+  output tells the the host stops driving that device, leaving it dark or still until the
+  plugin sends an event.
+
+  An output routed with '0' stays the host's, which drives it as it would with no plugin.
+  The host ignores an output event from a thread the plugin did not route it to, and
+  set_pixels() returns false for it.
+
+  Until the plugin has asked for the event space every output is the host's.
+  The host expects output_routing() before delivery starts, and ignores plugin
+  events before it has been called, which is often from inside init():
   a plugin sends its outputs' first state when delivery has started, at its first
   RESET on either thread.
 
@@ -287,6 +292,9 @@
   uploads only those; none listed means the whole canvas. With buffer_age, a plugin
   which knows what changed redraws and sends only that, which matters for a large
   panel on a slow bus and costs nothing for a scribble strip.
+
+  It is strongly encouraged that hosts with a display to support pixels/2 even if they
+  support other apis mechanisms.
 
   -- Lifecycle --
 
