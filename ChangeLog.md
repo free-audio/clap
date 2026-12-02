@@ -1,3 +1,9 @@
+# Changes in 1.2.12
+
+## Draft extensions
+
+* [file-paths.h](include/clap/ext/draft/file-paths.h): new draft extension to let a host without the plugin's GUI list, read and set the file paths a plugin loads, such as an impulse response or a sample.
+
 # Changes in 1.2.11
 
 * [plugin.h](include/clap/plugin.h): clarify activate/deactivate and start/stop processing
