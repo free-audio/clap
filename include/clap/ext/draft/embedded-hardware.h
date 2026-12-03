@@ -88,7 +88,7 @@
   status light - so a plugin can ask for "the d-pad" without knowing the device. Inputs
   take values from clap_embedded_hardware_input_role, below 1024, and outputs from
   clap_embedded_hardware_output_role, from 1024 up, so a role alone never names two
-  things. NO_ROLE is UINT32_MAX or 0.
+  things. NO_ROLE is UINT32_MAX. 0 is a valid role (INPUT_DPAD_UP).
 
   Composite parts: an encoder with a push switch and an LED ring around it is three
   elements, the encoder, a button and an LED ring, the latter two with parent_id set to
