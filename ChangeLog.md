@@ -1,3 +1,9 @@
+# Changes in 1.2.12
+
+## Draft extensions
+
+* [param-units.h](include/clap/ext/draft/param-units.h): new draft extension to give, per parameter, a unit and a stable symbol that a host without the plugin's GUI can read as data.
+
 # Changes in 1.2.11
 
 * [plugin.h](include/clap/plugin.h): clarify activate/deactivate and start/stop processing
