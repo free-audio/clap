@@ -147,6 +147,7 @@ and use to get a basic plugin experience:
 - [nice-plug](https://codeberg.org/RustAudio/nice-plug), a liberally licensed, community-driven Rust audio plugin framework aiming to reduce boilerplate without getting in your way
 - [iPlug2](https://iplug2.github.io), a liberally licensed C++ audio plug-in framework that supports Clap
 - [signalsmith-clap-cpp](https://github.com/geraintluff/signalsmith-clap-cpp), C++ example plugins, with cross-platform webview UIs (using the draft [webview extension](include/clap/ext/draft/webview.h), and a [helper](https://github.com/geraintluff/webview-gui?tab=readme-ov-file#clap-helper) for native platforms) and WebAssembly (WCLAP) build instructions.
+- [QPlug](https://cycfi.github.io/q/q/v1.6/q_plug/index.html), a liberally licensed, CLAP-first C++20 plugin framework, with DSP from [Q](https://github.com/cycfi/q) and a GUI from [Elements](https://github.com/cycfi/elements)
 
 ## Programming Language Bindings
 
