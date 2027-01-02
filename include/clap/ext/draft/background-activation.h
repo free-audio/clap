@@ -21,14 +21,14 @@ extern "C" {
 /// Implementing this extension implies that background activation and deactivation
 /// are beneficial and preferred for this plugin.
 
-static CLAP_CONSTEXPR const char CLAP_EXT_BACKGROUND_ACTIVATION[] = "clap.background-activation/1";
+static CLAP_CONSTEXPR const char CLAP_EXT_BACKGROUND_ACTIVATION[] = "clap.background-activation/2";
 
 typedef struct clap_plugin_background_activation {
    // Same as clap_plugin.activate() but it is called from a background thread.
    // See clap_host_background_progress for progress feedback and cancelation.
    //
    // [background-thread]
-   bool(CLAP_ABI *activate_from_background_thread)(clap_plugin_t *plugin,
+   bool(CLAP_ABI *activate_from_background_thread)(const clap_plugin_t *plugin,
                                                    double         sample_rate,
                                                    uint32_t       min_frames_count,
                                                    uint32_t       max_frames_count);
@@ -37,7 +37,7 @@ typedef struct clap_plugin_background_activation {
    // See clap_host_background_progress for progress feedback and cancelation.
    //
    // [background-thread]
-   void(CLAP_ABI *deactivate_from_background_thread)(const struct clap_plugin *plugin);
+   void(CLAP_ABI *deactivate_from_background_thread)(const clap_plugin_t *plugin);
 } clap_plugin_background_activation_t;
 
 #ifdef __cplusplus
